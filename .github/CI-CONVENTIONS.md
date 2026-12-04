@@ -63,3 +63,20 @@ temurin 17. Verify a new pin with `gh api repos/<owner>/<repo>/releases/latest -
 Re-running: the tag-exists check makes a second push of the same version a no-op.
 To redo a failed release, no tag exists yet: re-run the failed workflow run.
 To redo a published release, delete the Release and tag first, then re-run.
+
+## 8. Local prepush gate
+
+Nothing is pushed to GitHub until `python3 scripts/ci.py prepush` is green.
+It clones the committed HEAD into `scratch/prepush/textify`, runs every
+`run: python3 scripts/ci.py ...` step of the workflows (derived, one step per
+matrix ABI; `detect` and `publish` are excluded by name with a reason in
+`EXCLUDED_JOBS`), then the unit tests once via `scripts/run_tests.py`.
+Evidence: `scratch/prepush/evidence.log` (HEAD hash, one line per step, last
+line `RC=<n>`). Uncommitted changes are not checked. Signing uses
+`~/.gradle/gradle.properties`.
+
+The gate is LOCAL ONLY: a workflow MUST NEVER mention `prepush` (the gate's
+workflow-lint step fails, and `ci.py prepush` refuses under GitHub Actions).
+`scripts/run_tests.py` is the one test entry; `ci.py` itself refuses tests.
+
+Verify: `python3 scripts/ci.py prepush --list` prints the derived steps and exits 0.

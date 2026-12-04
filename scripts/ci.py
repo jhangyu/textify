@@ -5,6 +5,7 @@
     python3 scripts/ci.py                                # build every APK (each ABI + universal)
     python3 scripts/ci.py --publish --tag vX.Y.Z         # publish every APK from --dist (creates the tag at HEAD)
     python3 scripts/ci.py --detect-bump --before <sha>   # writes release=true|false and tag= to $GITHUB_OUTPUT
+    python3 scripts/ci.py prepush [--list]               # LOCAL ONLY pre-push gate (scripts/prepush.py), never in a workflow
 
   --abi       arm64-v8a | x86_64 | universal (ABI list: `shippedAbis` in app/build.gradle.kts)
   --tag       release tag; must equal v<versionName in app/build.gradle.kts> (default: that version)
@@ -273,6 +274,12 @@ def publish(tag: str, version: str, abis: list[str], dist: Path) -> None:
 
 def main() -> int:
     _self_scan()
+    if sys.argv[1:2] == ["prepush"]:
+        # LOCAL ONLY: the one sanctioned path that runs tests (own launcher in prepush.py, see its docstring).
+        if os.environ.get("GITHUB_ACTIONS"):
+            die("prepush: expected a local run, got GITHUB_ACTIONS set (CI builds only, never runs the gate)", 2)
+        import prepush
+        return prepush.main(sys.argv[2:])
     abis = shipped_abis()
     p = argparse.ArgumentParser(description="Build Textify release APKs and publish them to GitHub.")
     p.add_argument("--abi", choices=[*abis, UNIVERSAL], help="build only this APK (default: every ABI + universal)")
