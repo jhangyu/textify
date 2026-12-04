@@ -278,6 +278,7 @@ def main() -> int:
         # LOCAL ONLY: the one sanctioned path that runs tests (own launcher in prepush.py, see its docstring).
         if os.environ.get("GITHUB_ACTIONS"):
             die("prepush: expected a local run, got GITHUB_ACTIONS set (CI builds only, never runs the gate)", 2)
+        sys.dont_write_bytecode = True  # no scripts/__pycache__ in the checkout
         import prepush
         return prepush.main(sys.argv[2:])
     abis = shipped_abis()
