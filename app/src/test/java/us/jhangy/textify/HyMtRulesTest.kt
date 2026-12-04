@@ -8,7 +8,7 @@ import org.junit.Test
 
 class HyMtRulesTest {
 
-    private fun prompt(key: String, text: String = "こんにちは") = HyMtRules.prompt(text, TargetLang.of(key))!!
+    private fun prompt(key: String, text: String = "こんにちは") = HY_MT3_RULES.prompt(text, TargetLang.of(key))!!
 
     @Test
     fun promptNamesTraditionalChineseExplicitly() {
@@ -29,35 +29,45 @@ class HyMtRulesTest {
 
     @Test
     fun unsupportedTargetHasNoPrompt() {
-        assertNull(HyMtRules.prompt("x", TargetLang.of("sw")))
+        assertNull(HY_MT3_RULES.prompt("x", TargetLang.of("xx")))
     }
 
     @Test
-    fun supportsHy2LanguageSetOnly() {
-        listOf("zh", "ja", "ko", "en", "fr").forEach { assertTrue(it, HyMtRules.supports(it)) }
-        listOf("sw", "af", "zh-Hant", "").forEach { assertFalse(it, HyMtRules.supports(it)) }
+    fun supportsHyMt3LanguageSetOnly() {
+        listOf("zh", "ja", "ko", "en", "fr").forEach { assertTrue(it, HY_MT3_RULES.supports(it)) }
+        listOf("sw", "af", "ro", "nb", "no", "yue").forEach { assertTrue(it, HY_MT3_RULES.supports(it)) }
+        listOf("xx", "zh-Hant", "").forEach { assertFalse(it, HY_MT3_RULES.supports(it)) }
+    }
+
+    @Test
+    fun hyMt2TableIsSubsetWithOwnScriptNames() {
+        assertTrue(HY_MT3_RULES.codes.containsAll(HY_MT2_RULES.codes))
+        assertEquals(36, HY_MT2_RULES.codes.size)
+        listOf("sw", "ro", "yue", "nb").forEach { assertFalse(it, HY_MT2_RULES.supports(it)) }
+        assertTrue(HY_MT2_RULES.prompt("x", TargetLang.of("kk"))!!.contains("into Kazakh."))
+        assertTrue(HY_MT3_RULES.prompt("x", TargetLang.of("kk"))!!.contains("into Arabic Kazakh."))
     }
 
     @Test
     fun cleanTrimsWhitespace() {
-        assertEquals("你好", HyMtRules.clean("\n  你好 \n"))
+        assertEquals("你好", HY_MT3_RULES.clean("\n  你好 \n"))
     }
 
     @Test
     fun cleanDropsSpecialTokens() {
-        assertEquals("你好", HyMtRules.clean("你好<｜hy_place▁holder▁no▁2｜>"))
-        assertEquals("你好", HyMtRules.clean("你好<|hy_place_holder_no_2|>"))
+        assertEquals("你好", HY_MT3_RULES.clean("你好<｜hy_place▁holder▁no▁2｜>"))
+        assertEquals("你好", HY_MT3_RULES.clean("你好<|hy_place_holder_no_2|>"))
     }
 
     @Test
     fun cleanDropsPromptEcho() {
         val echo = "Translate the following text into English. Note that you should only output the translated result without any additional explanation:\n\nHello"
-        assertEquals("Hello", HyMtRules.clean(echo))
+        assertEquals("Hello", HY_MT3_RULES.clean(echo))
     }
 
     @Test
     fun cleanEmptyIsNull() {
-        assertNull(HyMtRules.clean("  \n"))
-        assertNull(HyMtRules.clean("<|x|>"))
+        assertNull(HY_MT3_RULES.clean("  \n"))
+        assertNull(HY_MT3_RULES.clean("<|x|>"))
     }
 }

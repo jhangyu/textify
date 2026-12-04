@@ -87,11 +87,38 @@ class TranslateRulesTest {
         assertEquals(listOf("zh-Hant", "zh-Hans", "en", "ja", "ko"), keys.take(5))
         assertEquals(keys.size, keys.toSet().size)
         assertEquals(keys.drop(5), keys.drop(5).sorted())
-        // TranslateLanguage.getAllLanguages() of translate-17.0.3 (59 codes), zh split into zh-Hant / zh-Hans
+        // TranslateLanguage.getAllLanguages() of translate-17.0.3 (59 codes), zh split into zh-Hant / zh-Hans; every one stays a target
         val offered = ("af ar be bg bn ca cs cy da de el en eo es et fa fi fr ga gl gu he hi hr ht hu id is it ja ka kn ko lt lv mk mr ms mt " +
             "nl no pl pt ro ru sk sl sq sv sw ta te th tl tr uk ur vi zh").split(' ')
         assertEquals(59, offered.size)
-        assertEquals((offered - "zh" + listOf("zh-Hant", "zh-Hans")).toSet(), keys.toSet())
+        assertTrue(keys.containsAll(offered - "zh" + listOf("zh-Hant", "zh-Hans")))
+        // every Hy-MT3 language is a target (zh is two targets, nb is stored as no, the script variants are not separate targets)
+        assertTrue(keys.containsAll(HY_MT3_RULES.codes - setOf("zh", "nb", "kk-Cyrl", "mn-Cyrl")))
+    }
+
+    @Test
+    fun targetListFollowsDownloadedModels() {
+        val hy2 = modelOf("hymt2")
+        val hy3 = modelOf("hymt3")
+        val hy3Only = HY_MT3_RULES.codes - HY_MT2_RULES.codes
+        val with2 = offeredTargets(setOf("hymt2"), hy3)   // active model is not downloaded: it does not count
+        assertTrue(with2.containsAll(listOf("zh-Hant", "zh-Hans", "en", "ja", "ko")))
+        assertTrue(with2.none { TargetLang.of(it).code in hy3Only })
+        val with3 = offeredTargets(setOf("hymt2", "hymt3"), hy2)
+        assertTrue(with3.containsAll(listOf("sw", "ro", "yue", "af")))
+        assertEquals(TargetLang.keys.filter { TargetLang.of(it).code in HY_MT3_RULES.codes }, offeredTargets(setOf("hymt3"), hy2))
+        assertEquals(offeredTargets(emptySet(), hy2), with2)   // nothing on disk: the active model's languages
+    }
+
+    @Test
+    fun paragraphUsesAnotherDownloadedModelWhenActiveCannot() {
+        val hy2 = modelOf("hymt2")
+        val hy3 = modelOf("hymt3")
+        assertEquals(hy3, pickModel("en", TargetLang.of("sw"), hy2, setOf("hymt2", "hymt3")))
+        assertEquals(hy3, pickModel("sw", en, hy2, setOf("hymt3")))
+        assertEquals(hy2, pickModel("en", TargetLang.of("sw"), hy2, setOf("hymt2")))   // route then says Unsupported
+        assertEquals(hy2, pickModel("ja", en, hy2, setOf("hymt3")))                    // active knows both: stays, route says NeedsModel
+        assertEquals(hy3, pickModel("nb", en, hy3, setOf("hymt3")))
     }
 
     @Test

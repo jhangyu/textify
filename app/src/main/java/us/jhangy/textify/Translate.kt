@@ -78,17 +78,18 @@ class TranslateRun internal constructor(
 
     private fun dispatch(texts: Map<Int, String>, detected: Map<Int, String>) {
         if (closed) return
-        val model = Prefs.activeModel(app)
+        val active = Prefs.activeModel(app)
         val downloaded = Llm.downloaded(app)
         var modelState: ParagraphState? = null   // Downloading / WaitingWifi, decided once per run
         for ((i, tag) in detected) {
             val text = texts.getValue(i)
+            val model = pickModel(tag, target, active, downloaded)
             when (val r = route(tag, target, model, downloaded)) {
                 Route.NotNeeded -> report(i, ParagraphState.NotNeeded)
                 Route.Unsupported -> report(i, ParagraphState.Unsupported)
                 Route.OpenCcOnly -> Translate.openCc(text) { report(i, openCcOnlyResult(text, it)) }
                 Route.NeedsModel -> {
-                    val state = modelState ?: (if (Llm.download(app, model)) ParagraphState.Downloading else ParagraphState.WaitingWifi)
+                    val state = modelState ?: (if (Llm.download(app, active)) ParagraphState.Downloading else ParagraphState.WaitingWifi)
                         .also { modelState = it }
                     report(i, state)
                 }
