@@ -14,7 +14,7 @@
               publish refuses unsigned APKs, CI never passes this)
 
 Release signing comes from env TEXTIFY_STORE_FILE (or TEXTIFY_KEYSTORE_BASE64, decoded to a temp file) /
-TEXTIFY_STORE_PASSWORD / TEXTIFY_KEY_ALIAS / TEXTIFY_KEY_PASSWORD (CI secrets) or, locally, ~/.gradle/gradle.properties. Password values are
+TEXTIFY_STORE_PASSWORD / TEXTIFY_KEY_ALIAS / TEXTIFY_KEY_PASSWORD (CI secrets) or, locally, signing/keystore.properties. Password values are
 never read here. The release body comes from `scripts/release_notes.py --tag --out`.
 
 This script builds only: the guard below refuses any test command (exit 3).
@@ -107,6 +107,7 @@ APK_DIR = REPO_ROOT / "app" / "build" / "outputs" / "apk" / "release"
 DIST = REPO_ROOT / "build" / "ci-dist"
 UNIVERSAL = "universal"
 SIGNING_ENV_KEYS = ("TEXTIFY_STORE_FILE", "TEXTIFY_STORE_PASSWORD", "TEXTIFY_KEY_ALIAS", "TEXTIFY_KEY_PASSWORD")
+SIGNING_PROPS = REPO_ROOT / "signing" / "keystore.properties"
 SECRET_SUFFIXES = (".jks", ".keystore", ".env")
 FALLBACK_JDK = Path("/opt/homebrew/opt/openjdk@17")
 JDK_VERSION = re.compile(r'version "(17|21)[."]')
@@ -187,12 +188,10 @@ def asset_name(version: str, abi: str, *, signed: bool = True) -> str:
 def signing_configured() -> bool:
     """True when a release keystore file exists. Only key names and the path are inspected."""
     store = os.environ.get("TEXTIFY_STORE_FILE")
-    if store is None:
-        props = Path.home() / ".gradle" / "gradle.properties"
-        if props.is_file():
-            m = re.search(r"^TEXTIFY_STORE_FILE=(.*)$", props.read_text(encoding="utf-8"), re.M)
-            store = m.group(1).strip() if m else None
-    return bool(store) and Path(store).expanduser().is_file()
+    if store is None and SIGNING_PROPS.is_file():
+        m = re.search(r"^TEXTIFY_STORE_FILE=(.*)$", SIGNING_PROPS.read_text(encoding="utf-8"), re.M)
+        store = m.group(1).strip() if m else None
+    return bool(store) and (REPO_ROOT / Path(store).expanduser()).is_file()
 
 
 def build_env(signed: bool) -> dict[str, str]:
@@ -227,7 +226,7 @@ def build(version: str, abi: str, abis: list[str], dist: Path, unsigned_ok: bool
     """Build one APK with Gradle and copy it into dist/."""
     signed = signing_configured()
     if not signed and not unsigned_ok:
-        die("expected a release keystore (env TEXTIFY_STORE_FILE or ~/.gradle/gradle.properties pointing at "
+        die("expected a release keystore (env TEXTIFY_STORE_FILE or signing/keystore.properties pointing at "
             "an existing file), got none; pass --unsigned for a local unsigned build")
     if APK_DIR.exists():
         shutil.rmtree(APK_DIR)

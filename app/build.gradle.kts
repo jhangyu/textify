@@ -1,5 +1,6 @@
 import com.android.build.api.variant.FilterConfiguration
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -44,13 +45,24 @@ android {
     }
     if (abiSelection == "universal") defaultConfig { ndk { abiFilters += shippedAbis } }
 
-    // Release signing: env vars (CI secrets) win, else ~/.gradle/gradle.properties. Absent or blank = unsigned APK.
-    fun signingValue(name: String) = (System.getenv(name) ?: providers.gradleProperty(name).orNull)?.takeIf { it.isNotBlank() }
+    // Release signing: env vars when TEXTIFY_STORE_FILE is in the environment (CI secrets; blank = explicitly unsigned,
+    // scripts/ci.py --unsigned), else <root>/signing/keystore.properties (gitignored, store path relative to the root).
+    // Neither present = fail: a missing key file must never silently produce a differently signed APK.
+    val signingFile = rootProject.file("signing/keystore.properties")
+    val signingProps = Properties()
+    if (System.getenv("TEXTIFY_STORE_FILE") == null) {
+        check(signingFile.isFile) {
+            "expected TEXTIFY_STORE_FILE in the environment or ${signingFile} with TEXTIFY_STORE_FILE/STORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD, got neither"
+        }
+        signingFile.reader().use(signingProps::load)
+    }
+    fun signingValue(name: String) =
+        (if (signingProps.isEmpty) System.getenv(name) else signingProps.getProperty(name))?.takeIf { it.isNotBlank() }
     val storeFile = signingValue("TEXTIFY_STORE_FILE")
     if (storeFile != null) {
         signingConfigs {
             create("release") {
-                this.storeFile = file(storeFile)
+                this.storeFile = rootProject.file(storeFile)
                 storePassword = checkNotNull(signingValue("TEXTIFY_STORE_PASSWORD")) { "TEXTIFY_STORE_PASSWORD missing" }
                 keyAlias = checkNotNull(signingValue("TEXTIFY_KEY_ALIAS")) { "TEXTIFY_KEY_ALIAS missing" }
                 keyPassword = checkNotNull(signingValue("TEXTIFY_KEY_PASSWORD")) { "TEXTIFY_KEY_PASSWORD missing" }

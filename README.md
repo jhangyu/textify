@@ -163,7 +163,7 @@ python3 scripts/ci.py --abi arm64-v8a [--unsigned]
 
 Release signing comes from `TEXTIFY_STORE_FILE` (or `TEXTIFY_KEYSTORE_BASE64`),
 `TEXTIFY_STORE_PASSWORD`, `TEXTIFY_KEY_ALIAS` and `TEXTIFY_KEY_PASSWORD` — CI secrets, or
-`~/.gradle/gradle.properties` locally. Never commit a keystore.
+`signing/keystore.properties` locally (gitignored, same four keys, store path relative to the repo root). Never commit a keystore.
 
 To release: edit `versionName` and `versionCode` in `app/build.gradle.kts`, add the
 release notes under `docs/release-notes/`, and push to `main`; the workflow builds every

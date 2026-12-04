@@ -147,7 +147,7 @@ python3 scripts/ci.py --abi arm64-v8a [--unsigned]
 
 Release 簽署資訊來自 `TEXTIFY_STORE_FILE`（或 `TEXTIFY_KEYSTORE_BASE64`）、
 `TEXTIFY_STORE_PASSWORD`、`TEXTIFY_KEY_ALIAS` 與 `TEXTIFY_KEY_PASSWORD`：在 CI 使用
-secrets，本機則使用 `~/.gradle/gradle.properties`。切勿提交 keystore。
+secrets，本機則使用 `signing/keystore.properties`（已 gitignore，相同四個 key，keystore 路徑相對於專案根目錄）。切勿提交 keystore。
 
 發布流程：修改 `app/build.gradle.kts` 中的 `versionName` 與 `versionCode`，在
 `docs/release-notes/` 下新增發行說明，再推送到 `main`；workflow 會建置所有 ABI 並

@@ -73,7 +73,7 @@ matrix ABI; `detect` and `publish` are excluded by name with a reason in
 `EXCLUDED_JOBS`), then the unit tests once via `scripts/run_tests.py`.
 Evidence: `scratch/prepush/evidence.log` (HEAD hash, one line per step, last
 line `RC=<n>`). Uncommitted changes are not checked. Signing uses
-`~/.gradle/gradle.properties`.
+`signing/keystore.properties`.
 
 The gate is LOCAL ONLY: a workflow MUST NEVER mention `prepush` (the gate's
 workflow-lint step fails, and `ci.py prepush` refuses under GitHub Actions).
