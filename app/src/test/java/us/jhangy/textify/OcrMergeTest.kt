@@ -196,7 +196,7 @@ class OcrMergeTest {
         assertEquals(2, below.size)
     }
 
-    // ---- regroup (exact ML Kit symbol boxes from scripts/tmp/ocrprobe/symbols.txt, Japanese recognizer) ----
+    // ---- regroup (exact ML Kit symbol boxes captured on the device, Japanese recognizer) ----
 
     private fun ch(t: String, l: Int, tp: Int, r: Int, b: Int) = OcrChar(t, Box(l, tp, r, b))
 
@@ -245,7 +245,7 @@ class OcrMergeTest {
 
     @Test
     fun flipPullsInLoneNeighbourButNotPanelTitle() {
-        // paragraphs as merged on the device (scripts/tmp/ocrprobe/merged_after.txt), boxes from symbols.txt
+        // paragraphs as merged on the device, exact ML Kit character boxes
         val bubble = rowWise.dropLast(1)
         val te = rowWise.takeLast(1)
         val title = listOf(
