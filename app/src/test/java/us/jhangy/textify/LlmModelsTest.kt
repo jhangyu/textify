@@ -20,10 +20,10 @@ class LlmModelsTest {
     }
 
     @Test
-    fun hyMt2IsPinnedAndDefault() {
+    fun hyMt3IsPinnedAndDefault() {
         val hy = modelOf(null)
         assertEquals("hymt", hy.key)
-        assertEquals(1_827_026_224L, hy.size)
+        assertEquals(1_827_115_008L, hy.size)
     }
 
     @Test

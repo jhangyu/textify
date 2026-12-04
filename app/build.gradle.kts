@@ -77,9 +77,9 @@ dependencies {
     // Google Maven latest, verified 2026-10-11.
     implementation("com.google.mlkit:language-id:17.0.6")
 
-    // Hy-MT2-1.8B on-device LLM translation (GPU). Google Maven latest 0.18.0, verified 2026-10-11; needs Kotlin >= 2.3.
+    // Hy-MT3-1.8B on-device LLM translation (GPU). Google Maven latest 0.20.1, verified 2026-12-04 (Hy-MT3 LiteRT card needs >= 0.20.0); needs Kotlin >= 2.3.
     // No R8 keep rules: release builds are not minified (LiteRT-LM issue #3739 needs them once minify is on).
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.1")
 
     // manga-ocr re-read of Japanese bubbles (MangaOcr.kt). Maven Central latest 1.31.0, verified 2026-10-19; arm64 .so only (abiFilters).
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.31.0")

@@ -1,11 +1,11 @@
 package us.jhangy.textify
 
 /*
- * Pure Hy-MT2 rules: prompt, language names, output cleanup. No Android or LiteRT-LM imports, so they run on the
- * JVM test runner; the Hy-MT2 spec in LlmModels.kt hands them to the engine (Llm.kt).
+ * Pure Hy-MT3 rules: prompt, language names, output cleanup. No Android or LiteRT-LM imports, so they run on the
+ * JVM test runner; the Hy-MT3 spec in LlmModels.kt hands them to the engine (Llm.kt).
  */
 internal object HyMtRules {
-    /** Language code -> English language name of the Hy-MT2 language table (model card "Supported Languages"). */
+    /** Language code -> English language name of the Hy-MT3 language table (model card "Supported Languages", 102 languages). */
     private val names = mapOf(
         "zh" to "Chinese", "en" to "English", "fr" to "French", "pt" to "Portuguese", "es" to "Spanish",
         "ja" to "Japanese", "tr" to "Turkish", "ru" to "Russian", "ar" to "Arabic", "ko" to "Korean",
@@ -13,20 +13,34 @@ internal object HyMtRules {
         "id" to "Indonesian", "tl" to "Filipino", "hi" to "Hindi", "pl" to "Polish", "cs" to "Czech",
         "nl" to "Dutch", "km" to "Khmer", "my" to "Burmese", "fa" to "Persian", "gu" to "Gujarati",
         "ur" to "Urdu", "te" to "Telugu", "mr" to "Marathi", "he" to "Hebrew", "bn" to "Bengali",
-        "ta" to "Tamil", "uk" to "Ukrainian", "bo" to "Tibetan", "kk" to "Kazakh", "mn" to "Mongolian",
-        "ug" to "Uyghur",
-    )
+        "ta" to "Tamil", "uk" to "Ukrainian", "bo" to "Tibetan", "kk" to "Arabic Kazakh",
+        "mn" to "Traditional Mongolian", "yue" to "Cantonese", "ug" to "Uyghur",
+        "el" to "Greek", "cy" to "Welsh", "si" to "Sinhala", "ro" to "Romanian", "ca" to "Catalan",
+        "pa" to "Punjabi", "hu" to "Hungarian", "gl" to "Galician", "sd" to "Sindhi", "bg" to "Bulgarian",
+        "eu" to "Basque", "as" to "Assamese", "sr" to "Serbian", "af" to "Afrikaans", "or" to "Odia",
+        "hr" to "Croatian", "lb" to "Luxembourgish", "kn" to "Kannada", "sk" to "Slovak", "mt" to "Maltese",
+        "ml" to "Malayalam", "sl" to "Slovenian", "eo" to "Esperanto", "sa" to "Sanskrit", "sq" to "Albanian",
+        "yi" to "Yiddish", "lo" to "Lao", "mk" to "Macedonian", "hy" to "Armenian", "jv" to "Javanese",
+        "be" to "Belarusian", "ka" to "Georgian", "su" to "Sundanese", "lt" to "Lithuanian", "az" to "Azerbaijani",
+        "ceb" to "Cebuano", "lv" to "Latvian", "uz" to "Uzbek", "war" to "Waray", "et" to "Estonian",
+        "ky" to "Kyrgyz", "sw" to "Swahili", "fi" to "Finnish", "tk" to "Turkmen", "am" to "Amharic",
+        "sv" to "Swedish", "tg" to "Tajik", "so" to "Somali", "da" to "Danish", "tt" to "Tatar",
+        "mg" to "Malagasy", "nb" to "Norwegian", "no" to "Norwegian", "ba" to "Bashkir", "ht" to "Haitian Creole",
+        "nn" to "Norwegian Nynorsk", "ku" to "Kurdish", "is" to "Icelandic", "ckb" to "Central Kurdish",
+        "ga" to "Irish", "ps" to "Pashto", "gd" to "Scottish Gaelic", "ne" to "Nepali",
+        "kk-Cyrl" to "Cyrillic Kazakh", "mn-Cyrl" to "Cyrillic Mongolian",
+    )   // ponytail: "no" is the language-id tag the app uses for the card's "nb" (Norwegian)
 
     fun supports(code: String): Boolean = code in names
 
-    /** Target name for the prompt; both Chinese targets name their script (the model card lists "Traditional Chinese" explicitly). */
+    /** Target name for the prompt; both Chinese targets name their script (the model card lists "Traditional Chinese" as zh-TR). */
     fun targetName(target: TargetLang): String? = when (target.key) {
         TargetLang.ZH_HANT -> "Traditional Chinese"
         TargetLang.ZH_HANS -> "Simplified Chinese"   // ponytail: the card names plain "Chinese"; stating the script keeps Hans output from drifting to Hant
         else -> names[target.code]
     }
 
-    /** Official default-translation prompt (English variant, no system prompt). Null = target not in the Hy-MT2 set. */
+    /** Official default-translation prompt (English variant, no system prompt). Null = target not in the Hy-MT3 set. */
     fun prompt(text: String, target: TargetLang): String? {
         val name = targetName(target) ?: return null
         return "Translate the following text into $name. Note that you should only output the translated result without any additional explanation:\n\n$text"

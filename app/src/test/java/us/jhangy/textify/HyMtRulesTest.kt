@@ -29,13 +29,14 @@ class HyMtRulesTest {
 
     @Test
     fun unsupportedTargetHasNoPrompt() {
-        assertNull(HyMtRules.prompt("x", TargetLang.of("sw")))
+        assertNull(HyMtRules.prompt("x", TargetLang.of("xx")))
     }
 
     @Test
-    fun supportsHy2LanguageSetOnly() {
+    fun supportsHyMt3LanguageSetOnly() {
         listOf("zh", "ja", "ko", "en", "fr").forEach { assertTrue(it, HyMtRules.supports(it)) }
-        listOf("sw", "af", "zh-Hant", "").forEach { assertFalse(it, HyMtRules.supports(it)) }
+        listOf("sw", "af", "ro", "nb", "no", "yue").forEach { assertTrue(it, HyMtRules.supports(it)) }
+        listOf("xx", "zh-Hant", "").forEach { assertFalse(it, HyMtRules.supports(it)) }
     }
 
     @Test

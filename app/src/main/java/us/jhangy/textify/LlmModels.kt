@@ -35,9 +35,9 @@ private val CHAT_CONTEXT: Map<String, Any> = mapOf("enable_thinking" to false)
 /** Every selectable translation LLM, in Settings row order; the first is the default active model. */
 val MODELS: List<ModelSpec> = listOf(
     ModelSpec(
-        key = "hymt", title = "Hy-MT2", badge = "1.8B", glyph = "Hy",
-        pinned = PinnedFile("litert-community/Hy-MT2-1.8B", "Hy-MT2-1.8B_int8.litertlm", "1ac9676f3d10c7f64835eb83026e6df2ec343d1f", 1_827_026_224L),
-        sampler = Sampler(topK = 20, topP = 0.6, temperature = 0.7),   // Hy-MT2 model card
+        key = "hymt", title = "Hy-MT3", badge = "1.8B", glyph = "Hy",
+        pinned = PinnedFile("litert-community/Hy-MT3-1.8B", "Hy-MT3-1.8B_int8.litertlm", "e5979123dc5c341fe7a1247585aa62109ee3b92b", 1_827_115_008L),
+        sampler = Sampler(topK = 20, topP = 0.6, temperature = 0.7),   // Hy-MT3 model card (it also lists repetition_penalty 1.05, which SamplerConfig does not expose)
         context = emptyMap(),
         prompt = HyMtRules::prompt, clean = HyMtRules::clean, supports = HyMtRules::supports,
     ),
