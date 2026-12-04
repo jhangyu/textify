@@ -7,3 +7,5 @@ local.properties
 scripts/tmp/
 .kotlin/
 docs/logs/
+
+/scratch/
