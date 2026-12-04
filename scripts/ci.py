@@ -3,7 +3,8 @@
 
     python3 scripts/ci.py --abi <abi> [--tag vX.Y.Z]     # build one APK
     python3 scripts/ci.py                                # build every APK (each ABI + universal)
-    python3 scripts/ci.py --publish --tag vX.Y.Z         # publish every APK from --dist
+    python3 scripts/ci.py --publish --tag vX.Y.Z         # publish every APK from --dist (creates the tag at HEAD)
+    python3 scripts/ci.py --detect-bump --before <sha>   # writes release=true|false and tag= to $GITHUB_OUTPUT
 
   --abi       arm64-v8a | x86_64 | universal (ABI list: `shippedAbis` in app/build.gradle.kts)
   --tag       release tag; must equal v<versionName in app/build.gradle.kts> (default: that version)
@@ -11,8 +12,8 @@
   --unsigned  allow an unsigned APK when no release keystore is configured (local checks only;
               publish refuses unsigned APKs, CI never passes this)
 
-Release signing comes from env TEXTIFY_STORE_FILE / TEXTIFY_STORE_PASSWORD / TEXTIFY_KEY_ALIAS /
-TEXTIFY_KEY_PASSWORD (CI secrets) or, locally, ~/.gradle/gradle.properties. Password values are
+Release signing comes from env TEXTIFY_STORE_FILE (or TEXTIFY_KEYSTORE_BASE64, decoded to a temp file) /
+TEXTIFY_STORE_PASSWORD / TEXTIFY_KEY_ALIAS / TEXTIFY_KEY_PASSWORD (CI secrets) or, locally, ~/.gradle/gradle.properties. Password values are
 never read here. The release body comes from `scripts/release_notes.py --tag --out`.
 
 This script builds only: the guard below refuses any test command (exit 3).
@@ -23,12 +24,15 @@ Exit codes: 0 ok, 1 command/output/publish failure, 2 usage or version gate,
 from __future__ import annotations
 
 import argparse
+import atexit
+import base64
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 from typing import NoReturn
@@ -116,11 +120,45 @@ def gradle_text() -> str:
     return GRADLE_FILE.read_text(encoding="utf-8")
 
 
+def parse_version_name(text: str) -> str | None:
+    m = re.search(r'^\s*versionName\s*=\s*"([^"]+)"\s*$', text, re.M)
+    return m.group(1) if m else None
+
+
 def version_name() -> str:
-    m = re.search(r'^\s*versionName\s*=\s*"([^"]+)"\s*$', gradle_text(), re.M)
-    if not m:
+    version = parse_version_name(gradle_text())
+    if version is None:
         die(f'version gate: expected `versionName = "X.Y"` in {GRADLE_FILE.name}, found none', 2)
-    return m.group(1)
+    return version
+
+
+def detect_bump(before: str) -> None:
+    """Writes release=true when versionName changed since <before> and its tag is not on origin yet."""
+    version = version_name()
+    tag = f"v{version}"
+    old = None
+    if not set(before) <= {"0"} and run(["git", "cat-file", "-e", f"{before}^{{commit}}"], check=False).returncode == 0:
+        old = parse_version_name(run(["git", "show", f"{before}:app/{GRADLE_FILE.name}"], capture=True).stdout)
+    remote = run(["git", "ls-remote", "--tags", "origin", f"refs/tags/{tag}"], capture=True).stdout.strip()
+    release = old is not None and old != version and not remote
+    print(f"detect-bump: before={before} old={old} new={version} tag_on_origin={bool(remote)} release={release}")
+    out = os.environ.get("GITHUB_OUTPUT")
+    if out is None:
+        die("expected env GITHUB_OUTPUT (set by GitHub Actions), got none")
+    with open(out, "a", encoding="utf-8") as f:
+        f.write(f"release={str(release).lower()}\ntag={tag}\n")
+
+
+def decode_keystore() -> None:
+    """CI secrets cannot hold a file: decode TEXTIFY_KEYSTORE_BASE64 to a temp file and point TEXTIFY_STORE_FILE at it."""
+    b64 = os.environ.get("TEXTIFY_KEYSTORE_BASE64")
+    if not b64 or os.environ.get("TEXTIFY_STORE_FILE"):
+        return
+    fd, path = tempfile.mkstemp(suffix=".jks")
+    atexit.register(os.unlink, path)
+    with os.fdopen(fd, "wb") as f:
+        f.write(base64.b64decode(b64, validate=True))
+    os.environ["TEXTIFY_STORE_FILE"] = path
 
 
 def shipped_abis() -> list[str]:
@@ -210,7 +248,8 @@ def publish(tag: str, version: str, abis: list[str], dist: Path) -> None:
         run(["gh", "release", "upload", tag, *files, "--clobber"])
         run(["gh", "release", "edit", tag, "--notes-file", str(notes)])
     elif "release not found" in view.stderr:
-        run(["gh", "release", "create", tag, *files, "--verify-tag",
+        head = run(["git", "rev-parse", "HEAD"], capture=True).stdout.strip()
+        run(["gh", "release", "create", tag, *files, "--target", head,
              "--title", f"Textify {version}", "--notes-file", str(notes)])
     else:
         die(f"publish: `gh release view {tag}` exited {view.returncode}, expected 0 or `release not found`:\n{view.stderr}")
@@ -228,6 +267,8 @@ def main() -> int:
     p = argparse.ArgumentParser(description="Build Textify release APKs and publish them to GitHub.")
     p.add_argument("--abi", choices=[*abis, UNIVERSAL], help="build only this APK (default: every ABI + universal)")
     p.add_argument("--publish", action="store_true", help="publish every APK from --dist to release --tag")
+    p.add_argument("--detect-bump", action="store_true", help="write release=/tag= to $GITHUB_OUTPUT (needs --before)")
+    p.add_argument("--before", help="commit sha before the push, for --detect-bump (all zeros = new branch)")
     p.add_argument("--tag", help="vX.Y.Z, must equal v<versionName in app/build.gradle.kts>")
     p.add_argument("--dist", type=Path, default=DIST, help="APK directory (default build/ci-dist)")
     p.add_argument("--unsigned", action="store_true", help="allow an unsigned APK when no keystore is configured")
@@ -238,6 +279,12 @@ def main() -> int:
         die(f"version gate: expected --tag v{version} ({GRADLE_FILE.name} versionName), got {args.tag!r}", 2)
     dist = args.dist.resolve()
 
+    if args.detect_bump:
+        if args.before is None:
+            die("--detect-bump: expected --before <sha>, got none", 2)
+        detect_bump(args.before)
+        return 0
+    decode_keystore()
     if args.publish:
         if args.tag is None or args.abi is not None or args.unsigned:
             die(f"--publish: expected --tag and no --abi/--unsigned, got tag={args.tag} abi={args.abi} "
