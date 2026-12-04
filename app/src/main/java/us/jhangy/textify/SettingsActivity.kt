@@ -537,7 +537,7 @@ class SettingsActivity : AppCompatActivity() {
         val list = b.sheetList
         list.removeAllViews()
         val current = Prefs.target(this).key
-        for (key in TargetLang.keys) {
+        for (key in offeredTargets(Llm.downloaded(this), Prefs.activeModel(this))) {
             val selected = key == current
             list.addView(sheetRow(Languages.targetTitle(key), Languages.targetSub(key), TargetLang.of(key).code, radio(selected), selected) { pickTarget(key) })
         }

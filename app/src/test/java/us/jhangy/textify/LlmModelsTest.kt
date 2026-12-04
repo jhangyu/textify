@@ -20,10 +20,16 @@ class LlmModelsTest {
     }
 
     @Test
-    fun hyMt3IsPinnedAndDefault() {
-        val hy = modelOf(null)
-        assertEquals("hymt", hy.key)
-        assertEquals(1_827_115_008L, hy.size)
+    fun hyMt2IsPinnedAndDefaultHyMt3Alongside() {
+        val hy2 = modelOf(null)
+        assertEquals("hymt2", hy2.key)
+        assertEquals(1_827_026_224L, hy2.size)
+        assertEquals("litert-community/Hy-MT2-1.8B", hy2.pinned.repo)
+        assertEquals("1ac9676f3d10c7f64835eb83026e6df2ec343d1f", hy2.pinned.revision)
+        val hy3 = modelOf("hymt3")
+        assertEquals(1_827_115_008L, hy3.size)
+        assertEquals("litert-community/Hy-MT3-1.8B", hy3.pinned.repo)
+        assertEquals("e5979123dc5c341fe7a1247585aa62109ee3b92b", hy3.pinned.revision)
     }
 
     @Test
@@ -33,8 +39,8 @@ class LlmModelsTest {
     }
 
     @Test
-    fun twoModelsInOrderWithPinnedSizes() {
-        assertEquals(listOf("hymt", "gemma"), MODELS.map { it.key })
+    fun threeModelsInOrderWithPinnedSizes() {
+        assertEquals(listOf("hymt2", "hymt3", "gemma"), MODELS.map { it.key })
         assertEquals(2_588_147_712L, modelOf("gemma").size)
     }
 

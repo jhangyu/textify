@@ -34,10 +34,12 @@ data class TargetLang(val key: String, val code: String, val openCc: Boolean) {
 
         private val OTHERS = (
             "af ar be bg bn ca cs cy da de el eo es et fa fi fr ga gl gu he hi hr ht hu id is it ka kn lt lv mk mr ms mt nl no pl pt " +
-                "ro ru sk sl sq sv sw ta te th tl tr uk ur vi"
+                "ro ru sk sl sq sv sw ta te th tl tr uk ur vi " +
+                // Hy-MT languages that ML Kit translation did not offer
+                "am as az ba bo ceb ckb eu hy jv kk ku ky lb lo mg ml mn my ne nn or pa ps sa sd si so sr su tg tk tt ug uz war yi yue km gd"
             ).split(' ')
 
-        /** Target list: zh-Hant, zh-Hans, then en, ja, ko, then the other codes alphabetically (the codes ML Kit translation offered, so stored keys stay valid). */
+        /** Target list: zh-Hant, zh-Hans, then en, ja, ko, then the other codes alphabetically (the codes ML Kit translation offered, so stored keys stay valid, then the extra Hy-MT languages). */
         val keys: List<String> = listOf(ZH_HANT, ZH_HANS, "en", "ja", "ko") + OTHERS.sorted()
     }
 }
@@ -70,6 +72,25 @@ internal fun route(tag: String, target: TargetLang, active: ModelSpec, downloade
         active.key !in downloaded -> Route.NeedsModel
         else -> Route.Llm(detected)
     }
+}
+
+/**
+ * Targets the sheet offers: those the downloaded models can translate into (the union over them). With no model on
+ * disk, the languages of the [active] one, whose download the next press starts.
+ */
+internal fun offeredTargets(downloaded: Set<String>, active: ModelSpec): List<String> {
+    val models = MODELS.filter { it.key in downloaded }.ifEmpty { listOf(active) }
+    return TargetLang.keys.filter { key -> models.any { it.supports(TargetLang.of(key).code) } }
+}
+
+/**
+ * The model that translates a paragraph: [active] when it knows both languages, else the first downloaded model that
+ * does, else [active] (route then says Unsupported or NeedsModel).
+ */
+internal fun pickModel(tag: String, target: TargetLang, active: ModelSpec, downloaded: Set<String>): ModelSpec {
+    val detected = LANGUAGE_ALIASES[tag] ?: tag
+    fun knows(m: ModelSpec) = m.supports(detected) && m.supports(target.code)
+    return if (knows(active)) active else MODELS.firstOrNull { it.key in downloaded && knows(it) } ?: active
 }
 
 /** Legacy language-id tags -> the codes used everywhere else (the aliases ML Kit's TranslateLanguage.fromLanguageTag applied). */

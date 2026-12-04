@@ -11,7 +11,7 @@ class DownloadsTest {
 
     @Test
     fun urlIsRepoRevisionFile() {
-        val llm = modelOf("hymt").pinned
+        val llm = modelOf("hymt3").pinned
         assertEquals("https://huggingface.co/${llm.repo}/resolve/${llm.revision}/${llm.file}", llm.url)
         val enc = MANGA_OCR.encoder
         assertEquals(
