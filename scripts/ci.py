@@ -133,20 +133,30 @@ def version_name() -> str:
 
 
 def detect_bump(before: str) -> None:
-    """Writes release=true when versionName changed since <before> and its tag is not on origin yet."""
+    """release=true when versionName changed since <before> (all zeros = first push) and tag v<versionName> is absent."""
     version = version_name()
     tag = f"v{version}"
-    old = None
-    if not set(before) <= {"0"} and run(["git", "cat-file", "-e", f"{before}^{{commit}}"], check=False).returncode == 0:
+    if set(before) <= {"0"}:
+        changed = True
+    else:
+        if run(["git", "cat-file", "-e", f"{before}^{{commit}}"], check=False).returncode != 0:
+            die(f"detect-bump: expected commit {before} to exist locally (fetch-depth too small?), not found")
         old = parse_version_name(run(["git", "show", f"{before}:app/{GRADLE_FILE.name}"], capture=True).stdout)
+        if old is None:
+            die(f"detect-bump: expected versionName in {GRADLE_FILE.name} at {before}, found none")
+        changed = old != version
+    local = run(["git", "tag", "--list", tag], capture=True).stdout.strip()
     remote = run(["git", "ls-remote", "--tags", "origin", f"refs/tags/{tag}"], capture=True).stdout.strip()
-    release = old is not None and old != version and not remote
-    print(f"detect-bump: before={before} old={old} new={version} tag_on_origin={bool(remote)} release={release}")
+    release = changed and not local and not remote
+    print(f"detect-bump: before={before} version={version} changed={changed} "
+          f"tag_exists={bool(local or remote)} release={release}")
+    lines = f"release={str(release).lower()}\ntag={tag}\n"
     out = os.environ.get("GITHUB_OUTPUT")
     if out is None:
-        die("expected env GITHUB_OUTPUT (set by GitHub Actions), got none")
-    with open(out, "a", encoding="utf-8") as f:
-        f.write(f"release={str(release).lower()}\ntag={tag}\n")
+        print(lines, end="")
+    else:
+        with open(out, "a", encoding="utf-8") as f:
+            f.write(lines)
 
 
 def decode_keystore() -> None:
@@ -154,7 +164,7 @@ def decode_keystore() -> None:
     b64 = os.environ.get("TEXTIFY_KEYSTORE_BASE64")
     if not b64 or os.environ.get("TEXTIFY_STORE_FILE"):
         return
-    fd, path = tempfile.mkstemp(suffix=".jks")
+    fd, path = tempfile.mkstemp(suffix=".jks", dir=os.environ.get("RUNNER_TEMP"))
     atexit.register(os.unlink, path)
     with os.fdopen(fd, "wb") as f:
         f.write(base64.b64decode(b64, validate=True))
