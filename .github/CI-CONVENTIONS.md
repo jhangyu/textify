@@ -27,7 +27,7 @@ Verify: `grep -nEi 'gradlew|gradle |test|lint|check' .github/workflows/*.yml` ha
 
 ## 4. Job graph
 
-`detect` -> `build` (matrix: one runner per ABI: arm64-v8a, armeabi-v7a, x86_64) -> `publish`.
+`detect` -> `build` (matrix: one runner per ABI: arm64-v8a, x86_64, universal) -> `publish`.
 - `detect` runs `ci.py --detect-bump`. It outputs `release=true` only when
   versionName changed in this push AND tag `v<versionName>` is absent on origin.
 - `build` runs only when `release=true`. `fail-fast: false` lets sibling ABIs finish; a failed leg still fails the run.
@@ -40,7 +40,7 @@ Verify: `grep -nEi 'gradlew|gradle |test|lint|check' .github/workflows/*.yml` ha
 | Secret | Content |
 |---|---|
 | `TEXTIFY_KEYSTORE_BASE64` | release keystore file, base64 (`base64 -i textify-release.jks`) |
-| `TEXTIFY_KEYSTORE_PASSWORD` | keystore password |
+| `TEXTIFY_STORE_PASSWORD` | keystore password |
 | `TEXTIFY_KEY_ALIAS` | key alias |
 | `TEXTIFY_KEY_PASSWORD` | key password |
 
