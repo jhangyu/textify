@@ -21,8 +21,9 @@ The test guard in ci.py refuses every test command, so CI build paths can never 
 tests. This module is the one sanctioned local path that does: it has its own
 process launcher and ci.py only imports it for the `prepush` subcommand.
 
-Local signing: Gradle reads ~/.gradle/gradle.properties (user-level, so the clone
-reaches it); local.properties (sdk.dir) is copied from this checkout into the clone.
+Local signing: the clone's signing/ is a symlink to this checkout's gitignored
+signing/ (keystore.properties + keystore; secrets are never copied, and rmtree
+removes only the link); local.properties (sdk.dir) is copied into the clone.
 
 Output: scratch/prepush/logs/<step>.txt (last line `RC=<n>`) and
 scratch/prepush/evidence.log (source/clone HEAD, derivation, one PREPUSH-STEP line
@@ -177,6 +178,11 @@ def step_clone(log: Path) -> int:
             raise RuntimeError(f"expected {local} (sdk.dir) to copy into the clone, found none")
         shutil.copyfile(local, CLONE / "local.properties")
         out.append("COPIED local.properties")
+        signing = REPO_ROOT / "signing"
+        if not (signing / "keystore.properties").is_file():
+            raise RuntimeError(f"expected {signing / 'keystore.properties'} to link into the clone, found none")
+        (CLONE / "signing").symlink_to(signing, target_is_directory=True)
+        out.append(f"LINKED signing -> {signing}")
         rc = 0
     except (OSError, RuntimeError) as exc:
         out.append(f"ERROR: {exc}")
