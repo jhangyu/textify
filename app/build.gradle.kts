@@ -21,7 +21,7 @@ val splitAbis = when (abiSelection) {
     "universal" -> emptyList()
     else -> listOf(abiSelection)
 }
-val baseVersionCode = 2
+val baseVersionCode = 3
 
 android {
     namespace = "us.jhangy.textify"
@@ -32,7 +32,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = baseVersionCode
-        versionName = "0.0.0"
+        versionName = "0.0.1"
     }
 
     splits {
