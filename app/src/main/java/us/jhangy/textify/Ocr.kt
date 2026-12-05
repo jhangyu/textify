@@ -31,10 +31,10 @@ object Ocr {
     /**
      * Calls [onResult] exactly once on the main thread after every recognizer completed; overlapping paragraphs
      * are merged by [mergeOcr] (sorted top, then left). A failing recognizer contributes no paragraphs.
-     * With [manga], Japanese bubbles ([mangaCrops]) are re-read by manga-ocr on its thread first; a failed read keeps
+     * With [manga], Japanese bubbles ([mangaCrops]) are re-read by Hayai OCR on its thread first; a failed read keeps
      * ML Kit's text. [bitmap] must stay alive until [onResult].
      */
-    fun recognize(ctx: Context, bitmap: Bitmap, scripts: Set<Script>, manga: MangaOcr?, onResult: (List<OcrBlock>) -> Unit) {
+    fun recognize(ctx: Context, bitmap: Bitmap, scripts: Set<Script>, manga: HayaiOcr?, onResult: (List<OcrBlock>) -> Unit) {
         val main = Handler(Looper.getMainLooper())
         val image = try {
             InputImage.fromBitmap(bitmap, 0)
@@ -74,8 +74,8 @@ object Ocr {
     private fun blocks(found: List<OcrCandidate>) =
         found.map { c -> OcrBlock(c.text, c.box.toRect(), c.lines.map { it.toRect() }, c.vertical, c.chars) }
 
-    /** manga-ocr text of [box] in [bitmap]; null = failed (also an empty box or a recycled bitmap). */
-    private fun MangaOcr.read(bitmap: Bitmap, box: Box): String? {
+    /** Hayai OCR text of [box] in [bitmap]; null = failed (also an empty box or a recycled bitmap). */
+    private fun HayaiOcr.read(bitmap: Bitmap, box: Box): String? {
         if (box.width <= 0 || box.height <= 0) return null
         val px = IntArray(box.width * box.height)
         try {

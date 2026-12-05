@@ -127,7 +127,7 @@ dependencies {
     // No R8 keep rules: release builds are not minified (LiteRT-LM issue #3739 needs them once minify is on).
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.1")
 
-    // manga-ocr re-read of Japanese bubbles (MangaOcr.kt). Maven Central latest 1.31.0, verified 2026-10-19.
+    // Hayai OCR re-read of Japanese bubbles (HayaiOcr.kt). Maven Central latest 1.31.0, verified 2026-10-19.
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.31.0")
 
     testImplementation("junit:junit:4.13.2")

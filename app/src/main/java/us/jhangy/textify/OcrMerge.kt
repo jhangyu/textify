@@ -109,17 +109,17 @@ internal fun flipNeighbours(i: Int, boxes: List<Box>, texts: List<String>, chars
 /** Median character size (longer side of each character box); [chars] must not be empty. */
 private fun charSize(chars: List<OcrChar>): Int = chars.map { max(it.box.width, it.box.height) }.sorted()[chars.size / 2]
 
-private const val SHORT_LINE = 12   // ponytail: longest line (chars) still re-read when horizontal; a wider crop squashed to 224×224 reads badly. Tune on real pages.
+private const val SHORT_LINE = 12   // ponytail: longest line (chars) still re-read when horizontal. Tune on real pages.
 
 /**
- * manga-ocr re-read trigger (manga-ocr contract decision 1): [text] has kana and is [vertical] or its longest line
+ * Bubble re-read trigger: [text] has kana and is [vertical] or its longest line
  * has ≤ [SHORT_LINE] characters. Long horizontal Japanese (app UI, prose) and kana-less text stay ML Kit only.
  */
 internal fun mangaTrigger(text: String, vertical: Boolean): Boolean =
     text.any { it in '\u3040'..'\u30FF' } &&
         (vertical || text.split('\n').maxOf { l -> l.count { !it.isWhitespace() } } <= SHORT_LINE)
 
-/** One manga-ocr re-read: paragraph [index] plus the [absorbed] ones; [box] = their union, [crop] = it padded. */
+/** One Hayai OCR re-read: paragraph [index] plus the [absorbed] ones; [box] = their union, [crop] = it padded. */
 internal data class MangaCrop(val index: Int, val absorbed: List<Int>, val box: Box, val crop: Box)
 
 private const val CROP_PAD = 0.5f   // crop padding, in median character sizes (desktop bench: 0 broke a read, 0.5 = 1.0)
@@ -151,7 +151,7 @@ internal fun mangaCrops(paragraphs: List<OcrCandidate>, width: Int, height: Int)
 }
 
 /**
- * Applies the re-reads: [read] = manga-ocr text of a crop, null = failed (paragraph and its neighbours keep ML Kit's
+ * Applies the re-reads: [read] = Hayai OCR text of a crop, null = failed (paragraph and its neighbours keep ML Kit's
  * text). A re-read paragraph becomes one line over the union box, vertical when taller than wide, without characters
  * (so a double tap does not flip it); absorbed paragraphs disappear. Result sorted top, then left, like [mergeOcr].
  * Anything thrown (e.g. OOM while cropping) = [paragraphs] unchanged, so the caller always gets a result.

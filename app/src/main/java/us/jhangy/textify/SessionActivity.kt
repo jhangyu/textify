@@ -62,7 +62,7 @@ class SessionActivity : AppCompatActivity() {
     private var ended = false
     private val pendingShimmer = HashMap<PillView, Runnable>()   // tide-timed shimmer starts not yet fired
     private var ocrRunning = false
-    private var manga: MangaOcr? = null      // manga-ocr re-read of Japanese bubbles; null = model not downloaded
+    private var manga: HayaiOcr? = null      // Hayai OCR re-read of Japanese bubbles; null = model not downloaded
     private var actionMode: ActionMode? = null
 
     // translation (spec §3); every list is indexed by paragraph in display order (top, then left)
@@ -134,8 +134,9 @@ class SessionActivity : AppCompatActivity() {
         b.scrim.background = scrimDrawable()
         b.scrim.animate().alpha(1f).setStartDelay(SCRIM_DELAY).setDuration(SCRIM_IN).setInterpolator(Easing.EASE_OUT)
         ocrRunning = true
-        if (Downloads.isDownloaded(this, MANGA_OCR.all)) {
-            manga = MangaOcr(Downloads.file(this, MANGA_OCR.encoder), Downloads.file(this, MANGA_OCR.decoder), Downloads.file(this, MANGA_OCR.vocab))
+        if (Downloads.isDownloaded(this, HAYAI_OCR.all)) {
+            val f = HAYAI_OCR
+            manga = HayaiOcr(Downloads.file(this, f.prefill), Downloads.file(this, f.decode), Downloads.file(this, f.posEmbedding), Downloads.file(this, f.tokenizer))
         }
         Ocr.recognize(this, bmp, Prefs.scripts(this), manga) { found -> runOnUiThread { onOcr(found) } }
     }
@@ -147,8 +148,8 @@ class SessionActivity : AppCompatActivity() {
             shot = null
             return
         }
-        // manga-ocr contract decision 6: the first scan with a Japanese bubble fetches the model (Wi-Fi-only honoured)
-        if (manga == null && found.any { mangaTrigger(it.text, it.vertical) }) Downloads.download(this, MANGA_OCR.all)
+        // the first scan with a Japanese bubble fetches the model (Wi-Fi-only honoured)
+        if (manga == null && found.any { mangaTrigger(it.text, it.vertical) }) Downloads.download(this, HAYAI_OCR.all)
         if (closing) return
         b.root.doOnLayout {
             b.scrim.animate().cancel()
@@ -221,7 +222,7 @@ class SessionActivity : AppCompatActivity() {
      * columns in a CJK grid) and re-translate that paragraph only (when translation is on; otherwise on the next run).
      * Adjacent small CJK paragraphs of the same bubble ([flipNeighbours]) are absorbed: their characters join the
      * regroup, their pills are hidden and their entries emptied (index stays, so every per-paragraph list keeps lining up).
-     * manga-ocr paragraphs have no characters: they never flip and are never absorbed.
+     * Re-read (Hayai OCR) paragraphs have no characters: they never flip and are never absorbed.
      */
     private fun flip(i: Int) {
         if (closing) return

@@ -289,7 +289,7 @@ class SettingsActivity : AppCompatActivity() {
             showWifi(animate = true)
             if (!wifiOnly) {                                  // Wi-Fi-only off: retry what waited for Wi-Fi
                 MODELS.forEach { if (Llm.waitingWifi(it)) Llm.download(this, it) }
-                if (Downloads.waitingWifi(MANGA_OCR.all)) Downloads.download(this, MANGA_OCR.all)
+                if (Downloads.waitingWifi(HAYAI_OCR.all)) Downloads.download(this, HAYAI_OCR.all)
                 renderLlms()
             }
         }
@@ -350,7 +350,7 @@ class SettingsActivity : AppCompatActivity() {
         if (ocrState() == LlmState.DOWNLOADING) ocrSub?.text = ocrSubText(LlmState.DOWNLOADING)
     }
 
-    private val ocrFiles = MANGA_OCR.all
+    private val ocrFiles = HAYAI_OCR.all
     private var lastOcr: LlmState? = null
     private var ocrSub: TextView? = null
 
@@ -368,7 +368,7 @@ class SettingsActivity : AppCompatActivity() {
         LlmState.DONE -> getString(R.string.llm_done)
     }
 
-    /** The manga-ocr row under the OCR language card: swaps only when its state changes. */
+    /** The Hayai OCR row under the OCR language card: swaps only when its state changes. */
     private fun renderOcr() {
         val state = ocrState()
         if (state == lastOcr) return
@@ -420,7 +420,7 @@ class SettingsActivity : AppCompatActivity() {
         onSub = { llmSub[m.key] = it }, onClick = { pickLlm(m) }, onDelete = { Llm.delete(this, m); renderLlms() },
     )
 
-    /** One downloadable-model row (LLMs and the manga-ocr model): disc, title + badge, status line, right-side action. */
+    /** One downloadable-model row (LLMs and the Hayai OCR model): disc, title + badge, status line, right-side action. */
     private fun downloadRow(
         tag: Any, glyph: String, title: String, badge: String, state: LlmState, active: Boolean, sub: String, deleteDesc: String,
         onSub: (TextView) -> Unit, onClick: () -> Unit, onDelete: () -> Unit,

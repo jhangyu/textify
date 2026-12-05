@@ -38,9 +38,9 @@ Textify 是一款支援 Android 8 以上、不依賴任何廠商的螢幕文字�
 - **多語言 OCR，完全離線。** 支援繁體與簡體中文、日文、韓文，且皆可辨識拉丁字母／
   英文。選用的模型會平行執行，重疊的段落依信心度合併。
   <!-- evidence: OcrMerge.kt:198 IOU_LIMIT = 0.5f, :204 doc comment -->
-- **對漫畫友善的日文辨識。** 看起來像漫畫對話框的段落會交由 manga-ocr 重新辨識，
+- **對漫畫友善的日文辨識。** 看起來像漫畫對話框的段落會交由 Hayai OCR 重新辨識，
   讓多欄直排文字維持正確的閱讀順序。
-  <!-- evidence: MangaOcr.kt; Ocr.kt:34 -->
+  <!-- evidence: HayaiOcr.kt; Ocr.kt:34 -->
 - **裝置端翻譯。** 由裝置端 LLM（LiteRT-LM，GPU 後端）把每一段文字原地翻譯，輸出
   繁體中文時再搭配 OpenCC 轉換。
   <!-- evidence: Llm.kt:80 Backend.GPU(); OpenCc.kt:6 s2twp -->
@@ -73,11 +73,11 @@ Textify 是一款支援 Android 8 以上、不依賴任何廠商的螢幕文字�
 能辨識拉丁字母／英文。所有選用的模型會對同一張截圖平行執行；兩個段落重疊（IoU > 0.5）
 時保留信心度較高者（`OcrMerge.kt`）。OCR 完全離線執行。詳見 `Ocr.kt`。
 
-看起來像漫畫對話框的日文段落（假名、直排或短行）會從裁切圖交由 manga-ocr
-（manga-ocr-base int8 ONNX，約 117 MB，Apache-2.0，以 onnxruntime-android 執行）
-重新辨識，讓多欄直排文字維持閱讀順序；沒有模型或辨識失敗時，則沿用 ML Kit 的文字。
-3 個模型檔（encoder、decoder、vocab；固定 Hugging Face 修訂版本）會在首次使用時
-下載，並列在設定頁的 OCR 語言之下。
+看起來像漫畫對話框的日文段落（假名、直排或短行）會從裁切圖交由 Hayai OCR
+（v2.7 Supernova int4 ONNX，約 176 MB，以 onnxruntime-android 執行；模型卡為
+Apache-2.0，部分訓練資料集為 CC BY-NC-SA 4.0）重新辨識，讓多欄直排文字維持閱讀順序；
+沒有模型或辨識失敗時，則沿用 ML Kit 的文字。4 個模型檔（prefill、decode、位置嵌入、
+tokenizer；固定 Hugging Face 修訂版本）會在首次使用時下載，並列在設定頁的 OCR 語言之下。
 
 ## 翻譯
 
@@ -157,6 +157,6 @@ secrets，本機則使用 `signing/keystore.properties`（已 gitignore，相同
 
 AGP 8.13.2、Gradle 8.14.6、Kotlin 2.3.21、LiteRT-LM litertlm-android 0.20.1（需要
 Kotlin >= 2.3）、ML Kit text-recognition 16.0.1、language-id 17.0.6、opencc4j 1.14.0、
-onnxruntime-android（manga-ocr；版本見 `app/build.gradle.kts`）。
+onnxruntime-android（Hayai OCR；版本見 `app/build.gradle.kts`）。
 曾嘗試 AGP 9.x 搭配最新 androidx，但 9.x 內建的 Kotlin 外掛與標準 kotlin-android
 外掛衝突，因此鎖定在已驗證的 8.13 版本線。

@@ -41,8 +41,8 @@ translate, with on-device OCR and no root, system UID, or vendor framework.
   paragraphs are merged by confidence.
   <!-- evidence: OcrMerge.kt:198 IOU_LIMIT = 0.5f, :204 doc comment -->
 - **Manga-friendly Japanese.** Paragraphs that look like manga bubbles are re-read by
-  manga-ocr so multi-column vertical text keeps its reading order.
-  <!-- evidence: MangaOcr.kt; Ocr.kt:34 -->
+  Hayai OCR so multi-column vertical text keeps its reading order.
+  <!-- evidence: HayaiOcr.kt; Ocr.kt:34 -->
 - **On-device translation.** An on-device LLM (LiteRT-LM, GPU backend) translates every
   paragraph in place, plus OpenCC for Traditional Chinese output.
   <!-- evidence: Llm.kt:80 Backend.GPU(); OpenCc.kt:6 s2twp -->
@@ -83,11 +83,12 @@ parallel on the same screenshot; where two paragraphs overlap (IoU > 0.5) the
 higher-confidence one is kept (`OcrMerge.kt`). OCR runs fully offline. See `Ocr.kt`.
 
 Japanese paragraphs that look like manga bubbles (kana, vertical or short lines) are
-re-read from a crop by manga-ocr (manga-ocr-base int8 ONNX, ~117 MB, Apache-2.0, run
-with onnxruntime-android) so multi-column vertical text keeps its reading order; without
-the model, or on failure, ML Kit's text stays. The 3 model files (encoder, decoder,
-vocab; pinned Hugging Face revisions) download on first use and are listed in Settings
-under the OCR languages.
+re-read from a crop by Hayai OCR (v2.7 Supernova int4 ONNX, ~176 MB, run with
+onnxruntime-android; model card Apache-2.0, some training datasets CC BY-NC-SA 4.0) so
+multi-column vertical text keeps its reading order; without the model, or on failure,
+ML Kit's text stays. The 4 model files (prefill, decode, position embedding, tokenizer;
+pinned Hugging Face revision) download on first use and are listed in Settings under the
+OCR languages.
 
 ## Translation
 
@@ -173,6 +174,6 @@ ABI and publishes the GitHub Release. Details: `.github/CI-CONVENTIONS.md`.
 
 AGP 8.13.2, Gradle 8.14.6, Kotlin 2.3.21, LiteRT-LM litertlm-android 0.20.1 (needs
 Kotlin >= 2.3), ML Kit text-recognition 16.0.1, language-id 17.0.6, opencc4j 1.14.0,
-onnxruntime-android (manga-ocr; version in `app/build.gradle.kts`).
+onnxruntime-android (Hayai OCR; version in `app/build.gradle.kts`).
 AGP 9.x + latest androidx were tried but 9.x's built-in Kotlin plugin conflicts with the
 standard kotlin-android plugin; pinned to the proven 8.13 line.

@@ -16,29 +16,32 @@ import java.util.concurrent.ConcurrentHashMap
 class PinnedFile(val repo: String, val file: String, val revision: String, val size: Long, val dir: String = "") {
     val url: String get() = "https://huggingface.co/$repo/resolve/$revision/$file"
 
-    /** Path under the app files dir: [file] itself (LLMs, as always) or [dir]/[file] (manga-ocr, its own subdir). */
+    /** Path under the app files dir: [file] itself (LLMs, as always) or [dir]/[file] (Hayai OCR, its own subdir). */
     val relPath: String get() = if (dir.isEmpty()) file else "$dir/$file"
 
     /** A fully downloaded file has exactly [size] bytes. */
     fun complete(length: Long): Boolean = length == size
 }
 
-/** The three files manga-ocr needs: ONNX encoder + decoder (int8) and the tokenizer vocabulary. */
-class MangaOcrFiles(val encoder: PinnedFile, val decoder: PinnedFile, val vocab: PinnedFile) {
-    val all: List<PinnedFile> get() = listOf(encoder, decoder, vocab)
+/** The four files Hayai OCR needs: ONNX prefill + decode (int4), the position-embedding grid and the tokenizer. */
+class HayaiFiles(val prefill: PinnedFile, val decode: PinnedFile, val posEmbedding: PinnedFile, val tokenizer: PinnedFile) {
+    val all: List<PinnedFile> get() = listOf(prefill, decode, posEmbedding, tokenizer)
 }
 
-private const val MANGA_DIR = "manga-ocr"
+private const val HAYAI_REPO = "JustANormalTinkerer/hayai-ocr-v2.7-supernova-onnx"
+private const val HAYAI_REV = "22f62c732573c18a5d8cc4c19fd6caab8e93178b"
+private const val HAYAI_DIR = "hayai-ocr"
 
-/** Same files as the desktop bench (scripts/tmp/ocrbench/hybrid/run.py). Both repos are apache-2.0. */
-val MANGA_OCR = MangaOcrFiles(
-    encoder = PinnedFile("onnx-community/manga-ocr-base-ONNX", "onnx/encoder_model_int8.onnx", "f9023406bb2f6b17df67bc4a327c56ecd20611f0", 86_967_767L, MANGA_DIR),
-    decoder = PinnedFile("onnx-community/manga-ocr-base-ONNX", "onnx/decoder_model_int8.onnx", "f9023406bb2f6b17df67bc4a327c56ecd20611f0", 29_627_936L, MANGA_DIR),
-    vocab = PinnedFile("kha-white/manga-ocr-base", "vocab.txt", "aa6573bd10b0d446cbf622e29c3e084914df9741", 24_072L, MANGA_DIR),
+/** Hayai OCR v2.7 Supernova int4 (model card: apache-2.0); sizes from the HF API tree at [HAYAI_REV]. */
+val HAYAI_OCR = HayaiFiles(
+    prefill = PinnedFile(HAYAI_REPO, "hayai_prefill_int4.onnx", HAYAI_REV, 112_231_104L, HAYAI_DIR),
+    decode = PinnedFile(HAYAI_REPO, "hayai_decode_int4.onnx", HAYAI_REV, 62_101_526L, HAYAI_DIR),
+    posEmbedding = PinnedFile(HAYAI_REPO, "pos_embedding.npy", HAYAI_REV, 786_560L, HAYAI_DIR),
+    tokenizer = PinnedFile(HAYAI_REPO, "tokenizer.json", HAYAI_REV, 1_247_253L, HAYAI_DIR),
 )
 
 /**
- * The one downloader: resumable pinned-file downloads, grouped (an LLM = 1 file, manga-ocr = 3 files; progress over the
+ * The one downloader: resumable pinned-file downloads, grouped (an LLM = 1 file, Hayai OCR = 4 files; progress over the
  * group's total bytes). Call from the main thread; [onChanged] runs on the main thread.
  */
 object Downloads {

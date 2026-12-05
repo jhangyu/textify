@@ -78,7 +78,7 @@
     <string name="tr_models">翻譯模型</string>
     <string name="tr_note">點選一個大型模型作為主要翻譯（首次翻譯時自動下載，約 2 GB），所有翻譯都由它在裝置上完成</string>
     <string name="ocr_model_title">漫畫直排日文 OCR</string>
-    <string name="ocr_model_badge">manga-ocr</string>
+    <string name="ocr_model_badge">Hayai OCR</string>
     <string name="ocr_model_size">約 %1$d MB</string>
     <string name="llm_size">約 %1$s GB</string>
     <string name="llm_downloading">下載中 %1$d%%</string>
