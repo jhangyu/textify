@@ -91,7 +91,7 @@ private const val SIZE = 224                // encoder input (preprocessor_confi
 private const val START = 2L                // decoder_start_token_id ([CLS])
 private const val EOS = 3                   // eos_token_id ([SEP]); ids 0..3 = PAD UNK CLS SEP
 private const val MAX_TOKENS = 300          // generation_config.json max_length, start token included
-private const val REPEAT_MIN = 8            // a loop = the last ≥ 8 tokens repeat one cycle
+private const val REPEAT_MIN = 32           // a loop = the last ≥ 32 tokens repeat one cycle (8 dropped real repeats, JMangaBench_Read)
 private const val MAX_CYCLE = 16
 
 private fun argmax(b: FloatBuffer, from: Int, n: Int): Int {
@@ -119,9 +119,9 @@ internal fun greedyDecode(next: (LongArray) -> Int): List<Int>? {
 }
 
 /**
- * True when the last max([REPEAT_MIN], 2·p) tokens repeat one cycle of length p (1..[MAX_CYCLE]), e.g. 8 equal
- * tokens or the same 6 tokens twice. Greedy manga-ocr can fall into such loops on badly cropped text.
- * ponytail: a real text repeating a phrase that often (ドキドキドキドキ) counts as a loop and keeps the ML Kit text.
+ * True when the last max([REPEAT_MIN], 2·p) tokens repeat one cycle of length p (1..[MAX_CYCLE]), e.g. 32 equal
+ * tokens or the same 16 tokens twice. Greedy manga-ocr can fall into such loops on badly cropped text.
+ * ponytail: a real text repeating one cycle for 32+ tokens counts as a loop and keeps the ML Kit text.
  */
 internal fun looping(t: List<Int>): Boolean {
     for (p in 1..MAX_CYCLE) {

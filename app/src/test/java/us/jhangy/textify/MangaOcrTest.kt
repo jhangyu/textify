@@ -84,8 +84,9 @@ class MangaOcrTest {
         val text = listOf(20, 21, 22, 3)
         n = 0
         assertEquals(listOf(20, 21, 22), greedyDecode { text[n++] })
-        assertTrue(looping(listOf(1, 2, 3, 4, 1, 2, 3, 4)))
-        assertFalse(looping(listOf(1, 2, 3, 4, 1, 2, 3, 5)))
+        assertTrue(looping(List(32) { it % 4 }))                     // one 4-token cycle over 32 tokens
+        assertFalse(looping(List(31) { it % 4 }))                    // shorter real repeats (ドキドキドキドキ) are kept
+        assertFalse(looping(List(31) { it % 4 } + 9))
     }
 
     @Test
