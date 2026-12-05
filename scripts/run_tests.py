@@ -99,7 +99,7 @@ def main() -> int:
         print("\n".join(hits))
         print("TOTAL: 0 passed, 0 failed, 0 skipped, RC=1")
         return 1
-    setup_rc = gradle(SETUP_TASK)
+    setup_rc = gradle(SETUP_TASK, "-Ptextify.keepBuild")  # else the post-build cleanup wipes the compile
     if setup_rc != 0:
         print(f"SETUP {SETUP_TASK} exited {setup_rc}, expected 0")
         print("TOTAL: 0 passed, 0 failed, 0 skipped, RC=1")
