@@ -140,8 +140,8 @@ private fun logitsArgmax(t: OnnxTensor): Int {
 
 /**
  * Greedy decode as inference_onnx.py: [first] = the prefill's token; [next] (step 1.., previous token) = the next
- * token, negative = abort. Returns every token up to and including EOS/PAD, or the first [MAX_NEW_TOKENS] when
- * neither comes; null when aborted.
+ * token, negative = abort. Returns every token up to and including EOS/PAD; null when aborted or unfinished
+ * (no EOS/PAD within [MAX_NEW_TOKENS], where inference_onnx.py keeps the text): the caller then keeps ML Kit's text.
  */
 internal fun hayaiDecode(first: Int, next: (Int, Int) -> Int): List<Int>? {
     val out = arrayListOf(first)
@@ -151,7 +151,7 @@ internal fun hayaiDecode(first: Int, next: (Int, Int) -> Int): List<Int>? {
         if (n < 0) return null
         out += n
     }
-    return out
+    return if (out.last() == EOS || out.last() == PAD) out else null
 }
 
 /** NaFlex target size for a [maxPatches] budget: (target height, width, patch rows, patch columns). _naflex_target_size. */
@@ -428,7 +428,8 @@ private val BYTE_OF: Map<Char, Int> = run {
 /**
  * Token ids -> text as tokenizers' decode(skip_special_tokens=True) with the ByteLevel decoder: special ids (0..3,
  * 16000+) dropped, each token's characters mapped back to bytes (a token with a character outside the alphabet
- * keeps its UTF-8 bytes), then UTF-8 with invalid bytes replaced.
+ * keeps its UTF-8 bytes), then UTF-8 with invalid bytes replaced, then all whitespace removed (a newline would split
+ * the paragraph's pill into two columns).
  */
 internal fun hayaiText(ids: List<Int>, vocab: Array<String?>): String {
     val out = java.io.ByteArrayOutputStream()
@@ -437,5 +438,5 @@ internal fun hayaiText(ids: List<Int>, vocab: Array<String?>): String {
         val t = vocab[id] ?: continue
         if (t.all { it in BYTE_OF }) t.forEach { out.write(BYTE_OF.getValue(it)) } else out.write(t.toByteArray(Charsets.UTF_8))
     }
-    return out.toString(Charsets.UTF_8.name())
+    return out.toString(Charsets.UTF_8.name()).filterNot { it.isWhitespace() }
 }

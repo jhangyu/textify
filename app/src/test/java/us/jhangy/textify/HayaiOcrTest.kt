@@ -139,7 +139,10 @@ class HayaiOcrTest {
         assertEquals(listOf(1 to 20, 2 to 21, 3 to 22), steps)
         assertEquals(listOf(EOS), hayaiDecode(EOS) { _, _ -> error("no step after EOS") })
         assertEquals(listOf(5, PAD), hayaiDecode(5) { _, _ -> PAD })
-        assertEquals(List(MAX_NEW_TOKENS) { 7 }, hayaiDecode(7) { _, _ -> 7 })   // no EOS: the first 128 tokens are kept
+        var calls = 0
+        assertNull(hayaiDecode(7) { _, _ -> calls++; 7 })                 // no EOS/PAD within 128 tokens: unfinished
+        assertEquals(MAX_NEW_TOKENS - 1, calls)
+        assertEquals(MAX_NEW_TOKENS, hayaiDecode(7) { s, _ -> if (s == MAX_NEW_TOKENS - 1) EOS else 7 }!!.size)   // EOS as token 128
         assertNull(hayaiDecode(5) { _, _ -> -1 })                         // closed mid-decode
     }
 
@@ -153,5 +156,6 @@ class HayaiOcrTest {
         val vocab = readVocab(json)
         assertEquals("t5", vocab[5])
         assertEquals("作戦を続行する", hayaiText(listOf(1083, 2692, 341, 3664, 824, 967, EOS, 2, 0), vocab))   // ids from tokenizer.json
+        assertEquals("t5t6", hayaiText(listOf(5, 220, 6, 198), vocab.copyOf().also { it[220] = "\u0120"; it[198] = "\u010a" }))   // Ġ = space, Ċ = newline
     }
 }
